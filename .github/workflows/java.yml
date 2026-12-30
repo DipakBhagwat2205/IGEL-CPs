@@ -1,0 +1,51 @@
+
+name: Java Practical Run
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  run-java:
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: JavaPractical
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Setup Database
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mysql-client
+          mysql -h 127.0.0.1 -uroot -proot JavaPractical -e "
+          CREATE TABLE IF NOT EXISTS Employee (
+            id INT PRIMARY KEY,
+            name VARCHAR(100)
+          );
+          INSERT IGNORE INTO Employee VALUES (101, 'Rahul');
+          "
+
+      - name: Build and Run Java
+        run: mvn clean compile exec:java -Dexec.mainClass=EmployeeDelete
